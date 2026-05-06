@@ -16,13 +16,19 @@ package oauth
 
 import (
 	"crypto/tls"
+	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"time"
 )
 
 type browserConfig struct {
 	TLSInsecureSkipVerify bool
+	MTLSClientCertFile    string
+	MTLSClientKeyFile     string
+	MTLSRootCAFile        string
 }
 
 func (b *IdentityProvider) newBrowser() (*http.Client, error) {
@@ -41,6 +47,30 @@ func (b *IdentityProvider) newBrowser() (*http.Client, error) {
 	}
 
 	if b.browserConfig != nil {
+		if b.browserConfig.MTLSClientCertFile != "" || b.browserConfig.MTLSClientKeyFile != "" {
+			if b.browserConfig.MTLSClientCertFile == "" || b.browserConfig.MTLSClientKeyFile == "" {
+				return nil, fmt.Errorf("both mTLS client cert and key files must be set")
+			}
+			cert, err := tls.LoadX509KeyPair(b.browserConfig.MTLSClientCertFile, b.browserConfig.MTLSClientKeyFile)
+			if err != nil {
+				return nil, err
+			}
+			if tr.TLSClientConfig == nil {
+				tr.TLSClientConfig = &tls.Config{}
+			}
+			tr.TLSClientConfig.Certificates = []tls.Certificate{cert}
+			if b.browserConfig.MTLSRootCAFile != "" {
+				caBytes, err := os.ReadFile(b.browserConfig.MTLSRootCAFile)
+				if err != nil {
+					return nil, err
+				}
+				cp := x509.NewCertPool()
+				if ok := cp.AppendCertsFromPEM(caBytes); !ok {
+					return nil, fmt.Errorf("failed to parse mTLS root CA file")
+				}
+				tr.TLSClientConfig.RootCAs = cp
+			}
+		}
 		if b.browserConfig.TLSInsecureSkipVerify == true {
 			if tr.TLSClientConfig == nil {
 				tr.TLSClientConfig = &tls.Config{

@@ -16,6 +16,7 @@ package oauth
 
 import (
 	"fmt"
+	"os"
 	"net/url"
 	"regexp"
 	"strings"
@@ -97,6 +98,11 @@ type Config struct {
 
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty" xml:"tls_insecure_skip_verify,omitempty" yaml:"tls_insecure_skip_verify,omitempty"`
 
+	MTLSClientAuthEnabled bool   `json:"mtls_client_auth_enabled,omitempty" xml:"mtls_client_auth_enabled,omitempty" yaml:"mtls_client_auth_enabled,omitempty"`
+	MTLSClientCertFile    string `json:"mtls_client_cert_file,omitempty" xml:"mtls_client_cert_file,omitempty" yaml:"mtls_client_cert_file,omitempty"`
+	MTLSClientKeyFile     string `json:"mtls_client_key_file,omitempty" xml:"mtls_client_key_file,omitempty" yaml:"mtls_client_key_file,omitempty"`
+	MTLSRootCAFile        string `json:"mtls_root_ca_file,omitempty" xml:"mtls_root_ca_file,omitempty" yaml:"mtls_root_ca_file,omitempty"`
+
 	// The predefined public RSA based JWKS keys.
 	JwksKeys map[string]string `json:"jwks_keys,omitempty" xml:"jwks_keys,omitempty" yaml:"jwks_keys,omitempty"`
 
@@ -133,8 +139,28 @@ func (cfg *Config) Validate() error {
 		return errors.ErrIdentityProviderConfig.WithArgs("client id not found")
 	}
 
-	if cfg.ClientSecret == "" {
+	if cfg.ClientSecret == "" && !cfg.MTLSClientAuthEnabled {
 		return errors.ErrIdentityProviderConfig.WithArgs("client secret not found")
+	}
+
+	if cfg.MTLSClientAuthEnabled {
+		if cfg.MTLSClientCertFile == "" {
+			return errors.ErrIdentityProviderConfig.WithArgs("mTLS client cert file not found")
+		}
+		if cfg.MTLSClientKeyFile == "" {
+			return errors.ErrIdentityProviderConfig.WithArgs("mTLS client key file not found")
+		}
+		if _, err := os.Stat(cfg.MTLSClientCertFile); err != nil {
+			return errors.ErrIdentityProviderConfig.WithArgs(fmt.Sprintf("mTLS client cert file access failed: %v", err))
+		}
+		if _, err := os.Stat(cfg.MTLSClientKeyFile); err != nil {
+			return errors.ErrIdentityProviderConfig.WithArgs(fmt.Sprintf("mTLS client key file access failed: %v", err))
+		}
+		if cfg.MTLSRootCAFile != "" {
+			if _, err := os.Stat(cfg.MTLSRootCAFile); err != nil {
+				return errors.ErrIdentityProviderConfig.WithArgs(fmt.Sprintf("mTLS root CA file access failed: %v", err))
+			}
+		}
 	}
 
 	if cfg.DelayStart > 0 {

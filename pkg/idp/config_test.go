@@ -53,6 +53,35 @@ func TestNewIdentityProviderConfig(t *testing.T) {
                 "realm": "localdb",
                 "scopes": ["openid", "email", "profile"]
               }
+			}`,
+		},
+		{
+			name:   "test generic oauth identity provider with mtls client auth",
+			driver: "generic-mtls",
+			kind:   "oauth",
+			params: map[string]interface{}{
+				"client_id":                "foo.apps.googleusercontent.com",
+				"driver":                   "generic",
+				"realm":                    "localdb",
+				"base_auth_url":            "https://localhost/oauth",
+				"metadata_url":             "https://localhost/oauth/.well-known/openid-configuration",
+				"mtls_client_auth_enabled": true,
+				"mtls_client_cert_file":    "../../testdata/oauth/87329db33bf_pub.pem",
+				"mtls_client_key_file":     "../../testdata/oauth/87329db33bf_pri.pem",
+			},
+			want: `{
+              "name": "generic-mtls",
+              "kind": "oauth",
+              "params": {
+                "base_auth_url": "https://localhost/oauth",
+                "client_id": "foo.apps.googleusercontent.com",
+                "driver": "generic",
+                "metadata_url": "https://localhost/oauth/.well-known/openid-configuration",
+                "mtls_client_auth_enabled": true,
+                "mtls_client_cert_file": "../../testdata/oauth/87329db33bf_pub.pem",
+                "mtls_client_key_file": "../../testdata/oauth/87329db33bf_pri.pem",
+                "realm": "localdb"
+              }
             }`,
 		},
 		{

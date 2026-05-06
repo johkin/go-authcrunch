@@ -216,7 +216,9 @@ func (b *IdentityProvider) Authenticate(r *requests.Request) error {
 func (b *IdentityProvider) fetchAccessToken(redirectURI, state, code, codeVerifier string) (map[string]interface{}, error) {
 	params := url.Values{}
 	params.Set("client_id", b.config.ClientID)
-	params.Set("client_secret", b.config.ClientSecret)
+	if b.config.ClientSecret != "" {
+		params.Set("client_secret", b.config.ClientSecret)
+	}
 	if !b.disablePassGrantType {
 		params.Set("grant_type", "authorization_code")
 	}

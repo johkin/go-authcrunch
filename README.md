@@ -14,6 +14,37 @@ server's security functionality, including authentication portal, authorization 
 
 Please browse to [docs.authcrunch.com](https://docs.authcrunch.com/).
 
+## OAuth mTLS client authentication
+
+AuthCrunch OAuth identity providers support mTLS client authentication when exchanging the authorization code for tokens.
+This allows Caddy deployments to authenticate to the IdP token endpoint with a client certificate instead of `client_secret`.
+
+Example identity provider configuration fragment:
+
+```json
+{
+  "name": "corp-idp",
+  "kind": "oauth",
+  "params": {
+    "realm": "local",
+    "driver": "generic",
+    "client_id": "caddy-authp",
+    "base_auth_url": "https://idp.example.com/oauth",
+    "metadata_url": "https://idp.example.com/oauth/.well-known/openid-configuration",
+    "mtls_client_auth_enabled": true,
+    "mtls_client_cert_file": "/etc/caddy/idp/client.crt",
+    "mtls_client_key_file": "/etc/caddy/idp/client.key",
+    "mtls_root_ca_file": "/etc/caddy/idp/ca.crt"
+  }
+}
+```
+
+Notes:
+
+- `client_secret` is optional when `mtls_client_auth_enabled` is set to `true`.
+- `mtls_client_cert_file` and `mtls_client_key_file` are required when mTLS is enabled.
+- `mtls_root_ca_file` is optional and should be set when using a private CA.
+
 ## Issues
 
 Please open issues in [caddy-security](https://github.com/greenpau/caddy-security/issues/new/choose).

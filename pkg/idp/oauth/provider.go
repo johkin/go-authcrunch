@@ -196,9 +196,15 @@ func (b *IdentityProvider) Configure() error {
 		b.tokenURL = b.config.TokenURL
 	}
 
-	if b.config.TLSInsecureSkipVerify {
-		b.browserConfig = &browserConfig{
-			TLSInsecureSkipVerify: true,
+	if b.config.TLSInsecureSkipVerify || b.config.MTLSClientAuthEnabled {
+		b.browserConfig = &browserConfig{}
+		if b.config.TLSInsecureSkipVerify {
+			b.browserConfig.TLSInsecureSkipVerify = true
+		}
+		if b.config.MTLSClientAuthEnabled {
+			b.browserConfig.MTLSClientCertFile = b.config.MTLSClientCertFile
+			b.browserConfig.MTLSClientKeyFile = b.config.MTLSClientKeyFile
+			b.browserConfig.MTLSRootCAFile = b.config.MTLSRootCAFile
 		}
 	}
 
